@@ -1,5 +1,11 @@
 <?php
 session_start();
+// Redirect ke login jika belum login
+if (!isset($_SESSION['nama']) || !isset($_SESSION['admin'])) {
+    header("Location: login.php");
+    exit();
+}
+
 include 'koneksi.php';
 include 'layouts/header.php';
 include 'layouts/navbar.php';
@@ -32,18 +38,22 @@ function backup($host, $user, $pass, $dbname, $nama_file, $tables = '*') {
         $row2 = $koneksi->query("SHOW CREATE TABLE `$table`")->fetch_row();
         $return .= $row2[1] . ";\n\n";
 
-        while ($row = $result->fetch_assoc()) {
-            $return .= "INSERT INTO `$table` VALUES(";
-            $values = array();
-            foreach ($row as $value) {
-                $values[] = "'" . $koneksi->real_escape_string($value) . "'";
-            }
-            $return .= implode(',', $values);
-            $return .= ");\n";
+       while ($row = $result->fetch_assoc()) {
+    $values = array();
+    foreach ($row as $value) {
+        if (is_null($value)) {
+            $values[] = "NULL";
+        } else {
+            $values[] = "'" . $koneksi->real_escape_string($value) . "'";
         }
-        $return .= "\n\n";
     }
 
+    $return .= "INSERT INTO `$table` VALUES(" . implode(',', $values) . ");\n";
+}
+
+
+    $return .= "\n\n";
+} 
     // Simpan ke file
     $folder = 'backup/';
     if (!is_dir($folder)) {
@@ -89,7 +99,7 @@ if (isset($_REQUEST['nama_file'])) {
 $file = date("Y-m-d_His") . '.sql';
 
 if (isset($_POST['backup'])) {
-    backup($host, $username, $password, $database, $file, "*");
+    backup($host, $username, $password, $database, $file,"*");
     $success = true;
 }
 ?>
@@ -117,8 +127,8 @@ if (isset($_POST['backup'])) {
             <?php } ?>
 
             <div class="card">
-                <div class="card-header bg-primary text-white">
-                    <h3 class="card-title"><i class="fas fa-server"></i> Backup Database</h3>
+                <div class="card-header bg-default text-black">
+                    <h3 class="card-title"><i class=""></i> Backup Database</h3>
                 </div>
                 <div class="card-body">
                     <p>
@@ -140,5 +150,4 @@ if (isset($_POST['backup'])) {
         </div>
     </section>
 </div>
-
 <?php include 'layouts/footer.php'; ?>

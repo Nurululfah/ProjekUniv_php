@@ -1,9 +1,14 @@
 <?php
-$koneksi = mysqli_connect("localhost","root","","suratunma");
+$host     = "localhost";
+$username = "root";
+$password = "";
+$database = "suratunma";
 
-//cek koneksi
+$koneksi = mysqli_connect($host, $username, $password, $database);
+
+// Cek koneksi
 if (mysqli_connect_errno()) {
-	echo "koneksi gagal : " . mysqli_connect_error();
+    echo "Koneksi gagal: " . mysqli_connect_error();
+    exit;
 }
-
 ?>

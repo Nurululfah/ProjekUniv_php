@@ -6,13 +6,12 @@ include 'koneksi.php';
 if (!isset($_SESSION['nama']) || !isset($_SESSION['admin'])) {
     header("Location: login.php");
     exit();
-}
+} 
+
 
 include 'layouts/header.php';
 include 'layouts/navbar.php';
 include 'layouts/sidebar.php';
-
-// Fungsi untuk format tanggal ke Bahasa Indonesia
 function indoDate($date) {
     $bulan = array(
         1 => 'Januari', 'Februari', 'Maret', 'April',
@@ -22,8 +21,6 @@ function indoDate($date) {
     $pecah = explode('-', $date);
     return $pecah[2] . ' ' . $bulan[(int)$pecah[1]] . ' ' . $pecah[0];
 }
-
-// Cek apakah form disubmit
 $formSubmitted = isset($_POST['submit']);
 $result = [];
 $dari_tanggal = '';
@@ -38,7 +35,6 @@ if ($formSubmitted) {
         $result = mysqli_fetch_all($query, MYSQLI_ASSOC);
     }
 } else {
-    // Ambil 10 data terbaru sebagai default sebelum filter
     $query = mysqli_query($koneksi, "SELECT * FROM tbl_surat_masuk ORDER BY tgl_diterima DESC LIMIT 10");
     $result = mysqli_fetch_all($query, MYSQLI_ASSOC);
 }
@@ -91,79 +87,43 @@ if ($formSubmitted) {
             <?php endif; ?>
 
             <!-- Data Tabel -->
-            <div class="row">
-                <?php if (!empty($result)): ?>
-                    <?php foreach ($result as $row): ?>
-                        <?php
-                        $file = $row['file'];
-                        if (empty($file)) continue;
-
+       <div class="row">
+    <?php if (!empty($result)): ?>
+        <?php foreach ($result as $surat): ?>
+            <div class="col-md-3 mb-4">
+                <div class="card shadow-sm">
+                    <?php
+                        $file = 'upload/surat_masuk/' . $surat['file'];
                         $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
-                        $filePath = 'upload/surat_masuk/' . $file;
-                        $tanggal = indoDate($row['tgl_diterima']);
+                    ?>
+                    
+                    <!-- Tampilkan thumbnail gambar atau ikon -->
+                  <?php if (in_array($ext, ['jpg', 'jpeg', 'png', 'gif'])): ?>
+                        <img src="<?= 'upload/surat_masuk/' . $surat['file'] ?>" class="card-img-top" alt="Surat Masuk" style="height: 250px; object-fit: cover;">
+                    <?php elseif ($ext === 'pdf'): ?>
+                        <img src="assets/img/pdf.png" class="card-img-top" alt="PDF File" style="height: 250px; object-fit: contain; padding: 20px;">
+                    <?php else: ?>
+                        <img src="assets/img/word.png" class="card-img-top" alt="File" style="height: 250px; object-fit: contain; padding: 20px;">
+                    <?php endif; ?>
 
-                        if (in_array($ext, ['jpg', 'jpeg', 'png'])) {
-                            // Tampilkan gambar
-                            echo '
-                            <div class="col-md-3 mb-4">
-                                <div class="card">
-                                    <img src="' . $filePath . '" class="card-img-top img-fluid" alt="Lampiran">
-                                    <div class="card-body text-center">
-                                        <p class="card-text">' . $tanggal . '</p>
-                                        <a href="' . $filePath . '" target="_blank" class="btn btn-success btn-sm">Lihat Tampilan penuh</a>
-                                    </div>
-                                </div>
-                            </div>';
-                        } elseif (in_array($ext, ['pdf'])) {
-                            // Tampilkan ikon PDF
-                            echo '
-                            <div class="col-md-3 mb-4">
-                                <div class="card text-center">
-                                    <img src="assets/img/pdf.png" class="card-img-top img-fluid p-4" style="height: 150px; object-fit: contain;" alt="PDF">
-                                    <div class="card-body">
-                                        <p class="card-text">' . $tanggal . '</p>
-                                        <a href="' . $filePath . '" target="_blank" class="btn btn-danger btn-sm">Lihat Detail</a>
-                                    </div>
-                                </div>
-                            </div>';
-                        } elseif (in_array($ext, ['doc', 'docx'])) {
-                            // Tampilkan ikon Word
-                            echo '
-                            <div class="col-md-3 mb-4">
-                                <div class="card text-center">
-                                    <img src="assets/img/word.png" class="card-img-top img-fluid p-4" style="height: 150px; object-fit: contain;" alt="Word">
-                                    <div class="card-body">
-                                        <p class="card-text">' . $tanggal . '</p>
-                                        <a href="' . $filePath . '" target="_blank" class="btn btn-primary btn-sm">Lihat Detail</a>
-                                    </div>
-                                </div>
-                            </div>';
-                        } else {
-                            // Jika ekstensi tidak dikenali
-                            echo '
-                            <div class="col-md-3 mb-4">
-                                <div class="card text-center">
-                                    <img src="./assets/img/file.png" class="card-img-top img-fluid p-4" style="height: 150px; object-fit: contain;" alt="File">
-                                    <div class="card-body">
-                                        <p class="card-text">' . $tanggal . '</p>
-                                        <a href="' . $filePath . '" target="_blank" class="btn btn-secondary btn-sm">Lihat Detail</a>
-                                    </div>
-                                </div>
-                            </div>';
-                        }
-                        ?>
-                    <?php endforeach; ?>
-                <?php else: ?>
-                    <div class="col-12">
-                        <div class="alert alert-warning text-center">
-                            Tidak ada data surat masuk pada rentang tanggal yang dipilih.
-                        </div>
+                    <div class="card-body text-center">
+                        <p class="card-text"><?= htmlspecialchars($surat['file']) ?></p>
+                        <a href="detail.php?id_surat=<?= $surat['id_surat'] ?>" class="btn btn-success btn-sm">Lihat Detail File</a>
                     </div>
-                <?php endif; ?>
+                </div>
             </div>
+        <?php endforeach; ?>
+          <?php else: ?>
+            <div class="col-12">
+              <div class="alert alert-warning">Tidak ada data surat ditemukan.</div>
+                </div>
+            <?php endif; ?>
+        </div>
+
 
         </div>
     </div>
 </div>
+
 
 <?php include 'layouts/footer.php'; ?>

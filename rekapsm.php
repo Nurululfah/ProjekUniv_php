@@ -38,29 +38,36 @@ session_start();
           include 'layouts/sidebar.php';
 
           // Fungsi untuk format tanggal ke Bahasa Indonesia
-function indoDate($date) {
-    $bulan = array(
-        1 => 'Januari', 'Februari', 'Maret', 'April',
-        'Mei', 'Juni', 'Juli', 'Agustus',
-        'September', 'Oktober', 'November', 'Desember'
-    );
-    $pecah = explode('-', $date);
-    return $pecah[2] . ' ' . $bulan[(int)$pecah[1]] . ' ' . $pecah[0];
-}
+            function indoDate($date) {
+                $bulan = array(
+                    1 => 'Januari', 'Februari', 'Maret', 'April',
+                    'Mei', 'Juni', 'Juli', 'Agustus',
+                    'September', 'Oktober', 'November', 'Desember'
+                );
+                $pecah = explode('-', $date);
+                return $pecah[2] . ' ' . $bulan[(int)$pecah[1]] . ' ' . $pecah[0];
+            }
 
-// Cek apakah form disubmit
-$formSubmitted = isset($_POST['submit']);
-$result = [];
+            // Cek apakah form disubmit
+            $formSubmitted = isset($_POST['submit']);
+            $result = [];
 
-if ($formSubmitted) {
-    $dari_tanggal = $_POST['dari_tanggal'];
-    $sampai_tanggal = $_POST['sampai_tanggal'];
+            if ($formSubmitted) {
+                $dari_tanggal = $_POST['dari_tanggal'];
+                $sampai_tanggal = $_POST['sampai_tanggal'];
+                $search = isset($_GET['search']) ? $_GET['search'] : '';
 
-    if ($dari_tanggal !== "" && $sampai_tanggal !== "") {
-        $query = mysqli_query($koneksi, "SELECT * FROM tbl_surat_masuk WHERE tgl_diterima BETWEEN '$dari_tanggal' AND '$sampai_tanggal'");
-        $result = mysqli_fetch_all($query, MYSQLI_ASSOC);
-    }
-}
+                if ($dari_tanggal !== "" && $sampai_tanggal !== "") {
+                    $queryString = "SELECT * FROM tbl_surat_masuk WHERE tgl_diterima BETWEEN '$dari_tanggal' AND '$sampai_tanggal'";
+                    
+                    if (!empty($search)) {
+                        $queryString .= " AND (no_surat LIKE '%$search%' OR no_agenda LIKE '%$search%')";
+                    }
+
+                    $query = mysqli_query($koneksi, $queryString);
+                    $result = mysqli_fetch_all($query, MYSQLI_ASSOC);
+                }
+            }
           ?>
 
   <!-- Content Wrapper -->
@@ -97,8 +104,26 @@ if ($formSubmitted) {
                 <div class="card-tools">
                   <div class="input-group input-group-sm" style="width: 150px;">
                     <div class="input-group-append">
-                     <a href="print.php?filter=<?= isset($_GET['filter']) ? $_GET['filter'] : '' ?>" target="_blank" class="btn btn-primary">
-                      <i class="fas fa-print"></i> Print Laporan</a>
+                     <?php
+                        $printURL = "tindakan/printrkp.php";
+                        $params = [];
+
+                        if (isset($_POST['dari_tanggal']) && isset($_POST['sampai_tanggal'])) {
+                            $params[] = "dari_tanggal=" . urlencode($_POST['dari_tanggal']);
+                            $params[] = "sampai_tanggal=" . urlencode($_POST['sampai_tanggal']);
+                        }
+
+                        if (isset($_GET['search']) && $_GET['search'] !== '') {
+                            $params[] = "search=" . urlencode($_GET['search']);
+                        }
+
+                        if (!empty($params)) {
+                            $printURL .= '?' . implode('&', $params);
+                        }
+                    ?>
+                    <a href="<?= $printURL ?>" target="_blank" class="btn btn-primary btn-sm">
+                        <i class="fas fa-print"></i> Print Laporan
+                    </a>
                     </div> 
                 </div>
                 </div>
@@ -126,29 +151,33 @@ if ($formSubmitted) {
                                 Data berhasil diupdate
                             </div>
                         <?php }
-                    }
-                    ?>
+                    }  ?>
+                          <script>
+                          setTimeout(function() {
+                            $(".alert").fadeTo(500, 0).slideUp(500, function(){
+                              $(this).remove(); 
+                            });
+                          }, 3000);
+                        </script>
+                      <form method="post" action="">
+                        <input type="hidden" name="search" value="<?= isset($_GET['search']) ? $_GET['search'] : '' ?>">
+                          <div class="form-row align-items-end">
+                              <div class="form-group col-md-4">
+                                  <label for="dari_tanggal">Dari Tanggal</label>
+                                  <input type="date" class="form-control" name="dari_tanggal" value="<?= $formSubmitted ? $dari_tanggal : '' ?>" required>
+                              </div>
+                              <div class="form-group col-md-4">
+                                  <label for="sampai_tanggal">Sampai Tanggal</label>
+                                  <input type="date" class="form-control" name="sampai_tanggal" value="<?= $formSubmitted ? $sampai_tanggal : '' ?>" required>
+                              </div>
+                              <div class="form-group col-md-2">
+                                  <button type="submit" name="submit" class="btn btn-success btn-block">
+                                      <i class="fas fa-search"></i> Tampilkan
+                                  </button>
+                              </div>
+                          </div>
+                      </form>
 
-                     <!-- Filter Form -->
-            <form method="post" action="">
-                <div class="form-row align-items-end">
-                    <div class="form-group col-md-4">
-                        <label for="dari_tanggal">Dari Tanggal</label>
-                        <input type="date" class="form-control" name="dari_tanggal" value="<?= $formSubmitted ? $dari_tanggal : '' ?>" required>
-                    </div>
-                    <div class="form-group col-md-4">
-                        <label for="sampai_tanggal">Sampai Tanggal</label>
-                        <input type="date" class="form-control" name="sampai_tanggal" value="<?= $formSubmitted ? $sampai_tanggal : '' ?>" required>
-                    </div>
-                    <div class="form-group col-md-2">
-                        <button type="submit" name="submit" class="btn btn-success btn-block">
-                            <i class="fas fa-search"></i> Tampilkan
-                        </button>
-                    </div>
-                </div>
-            </form>
-
-            <!-- Notifikasi Tanggal -->
             <?php if ($formSubmitted): ?>
                 <div class="alert alert-info mt-3" role="alert">
                     Agenda Surat Masuk dari tanggal <strong><?= indoDate($dari_tanggal) ?></strong> sampai dengan tanggal <strong><?= indoDate($sampai_tanggal) ?></strong>.
@@ -195,23 +224,11 @@ if ($formSubmitted) {
                   <?php
                       }
                   } else {
-                      // Tetap gunakan query bawaan jika tidak difilter lewat form
-                      $filter = isset($_GET['filter']) ? $_GET['filter'] : '';
-                      $where = "";
-
-                      if ($filter == 'hari') {
-                          $where = "WHERE DATE(tbl_surat_masuk.tgl_surat) = CURDATE()";
-                      } elseif ($filter == 'minggu') {
-                          $where = "WHERE WEEK(tbl_surat_masuk.tgl_surat) = WEEK(CURDATE()) AND YEAR(tbl_surat_masuk.tgl_surat) = YEAR(CURDATE())";
-                      } elseif ($filter == 'bulan') {
-                          $where = "WHERE MONTH(tbl_surat_masuk.tgl_surat) = MONTH(CURDATE()) AND YEAR(tbl_surat_masuk.tgl_surat) = YEAR(CURDATE())";
-                      }
-
                       $search = isset($_GET['search']) ? $_GET['search'] : '';
                       if ($search != '') {
                           $query = mysqli_query($koneksi, "SELECT * FROM tbl_surat_masuk WHERE no_surat LIKE '%$search%' OR no_agenda LIKE '%$search%'");
                       } else {
-                          $query = mysqli_query($koneksi, "SELECT * FROM tbl_surat_masuk $where");
+                          $query = mysqli_query($koneksi, "SELECT * FROM tbl_surat_masuk ");
                       }
 
                       while ($data = mysqli_fetch_array($query)) {

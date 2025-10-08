@@ -24,14 +24,14 @@ if(isset($_SESSION['status']) && $_SESSION['status'] == "login"){
   <!-- Theme style -->
   <link rel="stylesheet" href="assets/dist/css/adminlte.min.css">
   <!-- icon -->
-  <link rel="shortcut icon" href="assets/img/unma.png" type="image/x-icon">
+  <link rel="shortcut icon" href="upload/unma.png" type="image/x-icon">
 </head>
 <body class="hold-transition login-page">
 <div class="login-box">
   <!-- /.login-logo -->
   <div class="card card-outline card-primary">
     <div class="card-header text-center">
-      <a href="../../index2.html" class="h1">UNIVERSITAS MAJALENGKA</a>
+      <h1>UNIVERSITAS MAJALENGKA</h1>
     </div>
     <div class="card-body">
       <p class="login-box-msg">Aplikasi Manajemen Surat</p>
@@ -45,7 +45,7 @@ if(isset($_SESSION['status']) && $_SESSION['status'] == "login"){
             </div>
         <?php 
           } else if ($_GET['info'] == "logout") { ?>
-            <div class="alert alert-primary alert-dismissible">
+            <div class="alert alert-success alert-dismissible">
               <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
               <h5><i class="icon fas fa-check"></i> Terimakasih</h5>
               Anda telah berhasil logout.
@@ -61,7 +61,13 @@ if(isset($_SESSION['status']) && $_SESSION['status'] == "login"){
           }
         }
         ?>
-
+          <script>
+            setTimeout(function() {
+             $(".alert").fadeTo(500, 0).slideUp(500, function(){
+                $(this).remove(); 
+                  });
+                }, 3000);
+           </script>
 
         <form action="cek_login.php" method="post">
         <div class="input-group mb-3">
@@ -86,8 +92,9 @@ if(isset($_SESSION['status']) && $_SESSION['status'] == "login"){
           </div>
         </div>
       </form>
-
-
+       <p class="mt-3 mb-1">
+        <!-- <a href="lupasandi.php">lupa sandi?</a> -->
+      </p>
       </div>
       <!-- /.social-auth-links -->
 

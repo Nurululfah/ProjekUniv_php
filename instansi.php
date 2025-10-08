@@ -1,7 +1,6 @@
 <?php
 session_start();
 
-// Notifikasi
 if (isset($_GET['info'])) {
   if ($_GET['info'] == "gagal") { ?>
     <div class="alert alert-warning alert-dismissible">
@@ -26,23 +25,18 @@ if (isset($_GET['info'])) {
 <?php 
   }
 }
-// Redirect jika belum login
 if (!isset($_SESSION['nama']) || !isset($_SESSION['admin'])) {
   header("Location: login.php");
   exit();
 }
-
-// Include layout
 include 'koneksi.php';
 include 'layouts/header.php';
 include 'layouts/navbar.php';
 include 'layouts/sidebar.php';
 ?>
 
-<!-- Mulai konten utama -->
 <!-- Content Wrapper -->
   <div class="content-wrapper">
-    <!-- Content Header -->
     <div class="content-header">
       <div class="container">
         <div class="row mb-2">
@@ -53,15 +47,13 @@ include 'layouts/sidebar.php';
   <!-- Main content -->
   <section class="content">
     <div class="container-fluid">
-      <div class="row justify-content-center"> <!-- Ketengah -->
+      <div class="row justify-content-center"> 
         <div class="col-md-12">
-          <!-- General form elements -->
           <div class="card card-primary">
             <div class="card-header">
               <h3 class="card-title">Manajemen Instansi</h3>
             </div>
-            <!-- form start -->
-          <form>
+          <form method="POST" action="tindakan/svinstan.php" enctype="multipart/form-data">
           <div class="card-body">
              <?php
               include "koneksi.php";
@@ -70,11 +62,10 @@ include 'layouts/sidebar.php';
               if (!$query) {
                 die("Query error: " . mysqli_error($koneksi));
               }
-              $data = mysqli_fetch_array($query); // Ambil satu baris (karena isinya biasanya 1)
+              $data = mysqli_fetch_array($query); 
               ?>
 
             <div class="row">
-              <!-- Kolom Kiri -->
               <div class="col-md-6">
                  <div class="form-group">
                    <label>Nama Instansi</label>
@@ -90,7 +81,6 @@ include 'layouts/sidebar.php';
                   </div>
               </div>
 
-              <!-- Kolom Kanan -->
               <div class="col-md-6">
                 <div class="form-group">
                    <label>Nama Fakultas</label>
@@ -111,7 +101,6 @@ include 'layouts/sidebar.php';
               </div>
             </div>
 
-            <!-- Upload File: dibatasi ke col-md-6 -->
             <div class="row">
               <div class="col-md-6">
                 <div class="form-group">
@@ -151,3 +140,32 @@ include 'layouts/sidebar.php';
 <?php
 include 'layouts/footer.php';
 ?>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const fileInputs = document.querySelectorAll('.custom-file-input');
+
+    fileInputs.forEach(function(input) {
+      input.addEventListener('change', function(e) {
+        const fileName = e.target.files.length > 0 ? e.target.files[0].name : 'Upload file/scan gambar surat keluar';
+        const label = e.target.nextElementSibling;
+        if (label) {
+          label.textContent = fileName;
+        }
+      });
+    });
+    const modals = document.querySelectorAll('.modal');
+    modals.forEach(function(modal) {
+      modal.addEventListener('shown.bs.modal', function () {
+        const fileInput = modal.querySelector('.custom-file-input');
+        const fileLabel = modal.querySelector('.custom-file-label');
+        if (fileInput && fileLabel && fileInput.files.length === 0) {
+          const defaultLabel = fileLabel.getAttribute('data-default-label');
+          if (defaultLabel) {
+            fileLabel.textContent = defaultLabel;
+          }
+        }
+      });
+    });
+  });
+</script>
+

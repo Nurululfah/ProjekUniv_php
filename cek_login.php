@@ -3,7 +3,7 @@ session_start();
 include "koneksi.php";
 
 $username = $_POST['username'];
-$password = md5($_POST['password']); // pastikan password di database pakai MD5
+$password = md5($_POST['password']); 
 
 $query = mysqli_query($koneksi, "SELECT * FROM tbl_user WHERE username='$username' AND password='$password'");
 

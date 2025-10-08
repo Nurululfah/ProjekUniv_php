@@ -36,6 +36,38 @@ session_start();
           include 'layouts/header.php';
           include 'layouts/navbar.php';
           include 'layouts/sidebar.php';
+
+           // Fungsi untuk format tanggal ke Bahasa Indonesia
+          function indoDate($date) {
+              $bulan = array(
+                  1 => 'Januari', 'Februari', 'Maret', 'April',
+                  'Mei', 'Juni', 'Juli', 'Agustus',
+                  'September', 'Oktober', 'November', 'Desember'
+              );
+              $pecah = explode('-', $date);
+              return $pecah[2] . ' ' . $bulan[(int)$pecah[1]] . ' ' . $pecah[0];
+          }
+
+          // Cek apakah form disubmit
+          $formSubmitted = isset($_POST['submit']);
+          $result = [];
+
+          if ($formSubmitted) {
+              $dari_tanggal = $_POST['dari_tanggal'];
+              $sampai_tanggal = $_POST['sampai_tanggal'];
+              $search = isset($_GET['search']) ? $_GET['search'] : '';
+
+              if ($dari_tanggal !== "" && $sampai_tanggal !== "") {
+                  $queryString = "SELECT * FROM tbl_surat_keluar WHERE tgl_catat BETWEEN '$dari_tanggal' AND '$sampai_tanggal'";
+                  
+                  if (!empty($search)) {
+                      $queryString .= " AND (no_surat LIKE '%$search%' OR no_agenda LIKE '%$search%')";
+                  }
+
+                  $query = mysqli_query($koneksi, $queryString);
+                  $result = mysqli_fetch_all($query, MYSQLI_ASSOC);
+              }
+          }
           ?>
 
   <!-- Content Wrapper -->
@@ -72,8 +104,30 @@ session_start();
                 <div class="card-tools">
                   <div class="input-group input-group-sm" style="width: 150px;">
                     <div class="input-group-append">
-                     <a href="print.php?filter=<?= isset($_GET['filter']) ? $_GET['filter'] : '' ?>" target="_blank" class="btn btn-primary">
-                      <i class="fas fa-print"></i> Print Laporan</a>
+                     <?php
+                          $printURL = "tindakan/printrk.php";
+                          $params = [];
+
+                          if (isset($_POST['dari_tanggal']) && isset($_POST['sampai_tanggal'])) {
+                              $params[] = "dari_tanggal=" . urlencode($_POST['dari_tanggal']);
+                              $params[] = "sampai_tanggal=" . urlencode($_POST['sampai_tanggal']);
+                          }
+
+                          if (isset($_GET['search']) && $_GET['search'] !== '') {
+                              $params[] = "search=" . urlencode($_GET['search']);
+                          }
+
+                          if (isset($_GET['filter']) && $_GET['filter'] !== '') {
+                              $params[] = "filter=" . urlencode($_GET['filter']);
+                          }
+
+                          if (!empty($params)) {
+                              $printURL .= '?' . implode('&', $params);
+                          }
+                      ?>
+                      <a href="<?= $printURL ?>" target="_blank" class="btn btn-primary">
+                          <i class="fas fa-print"></i> Print Laporan
+                      </a>
                     </div> 
                 </div>
                 </div>
@@ -103,79 +157,126 @@ session_start();
                         <?php }
                     }
                     ?>
-
-                    <form method="GET" class="form-inline mb-3">
-                        <label for="filter" class="mr-2">Filter berdasarkan:</label>
-                        <select name="filter" class="form-control mr-2" onchange="this.form.submit()">
-                            <option value="">-- Semua --</option>
-                            <option value="hari" <?= (isset($_GET['filter']) && $_GET['filter'] == 'hari') ? 'selected' : '' ?>>Hari ini</option>
-                            <option value="minggu" <?= (isset($_GET['filter']) && $_GET['filter'] == 'minggu') ? 'selected' : '' ?>>Minggu ini</option>
-                            <option value="bulan" <?= (isset($_GET['filter']) && $_GET['filter'] == 'bulan') ? 'selected' : '' ?>>Bulan ini</option>
-                        </select>
+                      <script>
+                          setTimeout(function() {
+                            $(".alert").fadeTo(500, 0).slideUp(500, function(){
+                              $(this).remove(); 
+                            });
+                          }, 3000);
+                        </script>
+                    <!-- Filter Form -->
+                <form method="post" action="">
+                      <input type="hidden" name="search" value="<?= isset($_GET['search']) ? $_GET['search'] : '' ?>">
+                        <div class="form-row align-items-end">
+                            <div class="form-group col-md-4">
+                                <label for="dari_tanggal">Dari Tanggal</label>
+                                <input type="date" class="form-control" name="dari_tanggal" value="<?= $formSubmitted ? $dari_tanggal : '' ?>" required>
+                            </div>
+                            <div class="form-group col-md-4">
+                                <label for="sampai_tanggal">Sampai Tanggal</label>
+                                <input type="date" class="form-control" name="sampai_tanggal" value="<?= $formSubmitted ? $sampai_tanggal : '' ?>" required>
+                            </div>
+                            <div class="form-group col-md-2">
+                                <button type="submit" name="submit" class="btn btn-success btn-block">
+                                    <i class="fas fa-search"></i> Tampilkan
+                                </button>
+                            </div>
+                        </div>
                     </form>
+
+                    <!-- Notifikasi Tanggal -->
+                    <?php if ($formSubmitted): ?>
+                        <div class="alert alert-info mt-3" role="alert">
+                            Agenda Surat Keluar dari tanggal <strong><?= indoDate($dari_tanggal) ?></strong> sampai dengan tanggal <strong><?= indoDate($sampai_tanggal) ?></strong>.
+                        </div>
+                    <?php endif; ?>
 
                 <table class="table table-bordered">
                   <thead>
                     <tr>
-                      <th>No <br> Agenda</th>
+                      <th>No Agenda</th>
                       <th>Tujuan</th>
                       <th>No. Surat</th>
                       <th>Isi</th>
                       <th>Tgl Surat</th>
                       <th>Tgl Catat</th>
-                      <th>File</th>
                       <th>Keterangan</th>
+                      <th>File</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <?php
-                    $no = 1;
-                    include "koneksi.php";
-                     $filter = isset($_GET['filter']) ? $_GET['filter'] : '';
-                    $where = "";
+                  <?php
+                  $no = 1;
 
-                    if ($filter == 'hari') {
-                        $where = "WHERE DATE(tbl_surat_keluar.tgl_surat) = CURDATE()";
-                    } elseif ($filter == 'minggu') {
-                        $where = "WHERE WEEK(tbl_surat_keluar.tgl_surat) = WEEK(CURDATE()) AND YEAR(tbl_surat_keluar.tgl_surat) = YEAR(CURDATE())";
-                    } elseif ($filter == 'bulan') {
-                        $where = "WHERE MONTH(tbl_surat_keluar.tgl_surat) = MONTH(CURDATE()) AND YEAR(tbl_surat_keluar.tgl_surat) = YEAR(CURDATE())";
-                    }
-
-                    $search = isset($_GET['search']) ? $_GET['search'] : '';
-                    if ($search != '') {
-                      $query = mysqli_query($koneksi, "SELECT * FROM tbl_surat_keluar WHERE no_surat LIKE '%$search%' OR no_agenda LIKE '%$search%'");
-                    } else {
-                      $query = mysqli_query($koneksi, "SELECT * FROM tbl_surat_keluar");
-                    }
-
-                    if (!$query) {
-                      die("Query error: " . mysqli_error($koneksi));
-                    }
-
-                    while ($data = mysqli_fetch_array($query)) {
-                    ?>
+                  if ($formSubmitted && !empty($result)) {
+                      foreach ($result as $data) {
+                  ?>
                       <tr>
-                        <td><?= $data['no_agenda'] ?></td>
-                        <td>
-                        <?= $data['tujuan']; ?>
-                    </td>
-                        <td><?= $data['no_surat'] ?><br><?= date('d-m-Y', strtotime($data['tgl_surat'])) ?></td>
-                         <td><?= $data['isi'] ?></td>
-                         <td><?= $data['tgl_surat'] ?></td>
+                          <td><?= $no++ ?></td>
+                          <td><?= $data['tujuan']; ?></td>
+                          <td><?= $data['no_surat'] ?><br><?= date('d-m-Y', strtotime($data['tgl_surat'])) ?></td>
+                          <td><?= $data['isi'] ?></td>
+                          <td><?= $data['tgl_surat'] ?></td>
                           <td><?= $data['tgl_catat'] ?></td>
-                        <td><div class="mt-2">
-                        <?php if (!empty($data['file'])): ?>
-                           <a href="upload/surat_keluar/<?= htmlspecialchars($data['file']); ?>" 
-                            target="_blank" class="text-primary font-weight text-decoration-none">Lihat File</a>
-
-                        <?php else: ?>
-                            <em class="text-muted">-</em>
-                        <?php endif; ?>
-                    </div></td>
-                     <td><?= $data['keterangan'] ?></td>
+                          <td><?= $data['keterangan'] ?></td>
+                          <td>
+                              <div class="mt-2">
+                              <?php if (!empty($data['file'])): ?>
+                                  <a href="upload/surat_keluar/<?= htmlspecialchars($data['file']); ?>" 
+                                  target="_blank" class="text-primary font-weight text-decoration-none">Lihat File</a>
+                              <?php else: ?>
+                                  <em class="text-muted">-</em>
+                              <?php endif; ?>
+                              </div>
+                          </td>
                       </tr>
-                    <?php } ?>
+                  <?php
+                      }
+                  } else {
+                      // Tetap gunakan query bawaan jika tidak difilter lewat form
+                      $filter = isset($_GET['filter']) ? $_GET['filter'] : '';
+                      $where = "";
+
+                      if ($filter == 'hari') {
+                          $where = "WHERE DATE(tbl_surat_keluar.tgl_surat) = CURDATE()";
+                      } elseif ($filter == 'minggu') {
+                          $where = "WHERE WEEK(tbl_surat_keluar.tgl_surat) = WEEK(CURDATE()) AND YEAR(tbl_surat_keluar.tgl_surat) = YEAR(CURDATE())";
+                      } elseif ($filter == 'bulan') {
+                          $where = "WHERE MONTH(tbl_surat_keluar.tgl_surat) = MONTH(CURDATE()) AND YEAR(tbl_surat_keluar.tgl_surat) = YEAR(CURDATE())";
+                      }
+
+                      $search = isset($_GET['search']) ? $_GET['search'] : '';
+                      if ($search != '') {
+                          $query = mysqli_query($koneksi, "SELECT * FROM tbl_surat_keluar WHERE no_surat LIKE '%$search%' OR no_agenda LIKE '%$search%'");
+                      } else {
+                          $query = mysqli_query($koneksi, "SELECT * FROM tbl_surat_keluar $where");
+                      }
+
+                      while ($data = mysqli_fetch_array($query)) {
+                  ?>
+                      <tr>
+                          <td><?= $no++ ?></td>
+                          <td><?= $data['tujuan']; ?></td>
+                          <td><?= $data['no_surat'] ?><br><?= date('d-m-Y', strtotime($data['tgl_surat'])) ?></td>
+                          <td><?= $data['isi'] ?></td>
+                          <td><?= $data['tgl_surat'] ?></td>
+                          <td><?= $data['tgl_catat'] ?></td>
+                          <td><?= $data['keterangan'] ?></td>
+                          <td>
+                              <div class="mt-2">
+                              <?php if (!empty($data['file'])): ?>
+                                  <a href="upload/surat_keluar/<?= htmlspecialchars($data['file']); ?>" 
+                                  target="_blank" class="text-primary font-weight text-decoration-none">Lihat File</a>
+                              <?php else: ?>
+                                  <em class="text-muted">-</em>
+                              <?php endif; ?>
+                              </div>
+                          </td>
+                      </tr>
+                  <?php
+                      }
+                  }
+                  ?>
                   </tbody>
                 </table>
               </div>

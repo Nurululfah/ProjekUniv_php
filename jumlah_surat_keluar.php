@@ -33,6 +33,26 @@ session_start();
             exit();
           }
           include 'koneksi.php';
+          $itemsPerPage = isset($_GET['itemsPerPage']) ? (int)$_GET['itemsPerPage'] : 5;
+          $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+          if ($page < 1) $page = 1;
+          $offset = ($page - 1) * $itemsPerPage;
+          $search = isset($_GET['search']) ? $_GET['search'] : '';
+          if ($search != '') {
+            $result = mysqli_query($koneksi, "SELECT COUNT(*) AS total FROM tbl_surat_keluar WHERE no_surat LIKE '%$search%' OR asal_surat LIKE '%$search%'");
+          } else {
+            $result = mysqli_query($koneksi, "SELECT COUNT(*) AS total FROM tbl_surat_keluar");
+          }
+          $row = mysqli_fetch_assoc($result);
+          $totalData = $row['total'];
+
+          if ($search != '') {
+            $query = mysqli_query($koneksi, "SELECT * FROM tbl_surat_keluar WHERE no_surat LIKE '%$search%' OR asal_surat LIKE '%$search%' LIMIT $itemsPerPage OFFSET $offset");
+          } else {
+            $query = mysqli_query($koneksi, "SELECT * FROM tbl_surat_keluar LIMIT $itemsPerPage OFFSET $offset");
+          }
+
+          $totalPages = ceil($totalData / $itemsPerPage);
           include 'layouts/header.php';
           include 'layouts/navbar.php';
           include 'layouts/sidebar.php';
@@ -45,7 +65,7 @@ session_start();
       <div class="container">
         <div class="row mb-2">
           <div class="col-sm-6">
-            <h1 class="m-0">Jumlah Surat Masuk</h1>
+            <h1 class="m-0">Jumlah Surat Keluar</h1>
           </div>
         </div>
       </div>
@@ -68,7 +88,7 @@ session_start();
           <div class="col-lg-12">
             <div class="card">
               <div class="card-header">
-                <h3 class="card-title">Data Surat Masuk</h3>
+                <h3 class="card-title">Data Surat Keluar</h3>
                 <div class="card-tools">
                   <div class="input-group input-group-sm" style="width: 150px;">
                     <div class="input-group-append">
@@ -103,7 +123,13 @@ session_start();
                     </div>
                 <?php }
                 } ?>
-
+                    <script>
+                          setTimeout(function() {
+                            $(".alert").fadeTo(500, 0).slideUp(500, function(){
+                              $(this).remove(); 
+                            });
+                          }, 3000);
+                        </script>
                 <table class="table table-bordered">
                   <thead>
                     <tr>
@@ -111,20 +137,17 @@ session_start();
                       <th>Isi Ringkas <br>File</th>
                       <th>Tujuan</th>
                       <th>No. Surat <br>Tgl Surat</th>
-                      <th>Tindakan</th>
+                      <th class="text-right" style="width: 18%;">
+                      Tindakan
+                      <button type="button" class="btn btn-link p-0 ml-2" data-toggle="modal" data-target="#modalPengaturan" title="Atur jumlah data yang ditampilkan">
+                        <i class="fas fa-cog"></i>
+                      </button>
+                    </th>
                     </tr>
                   </thead>
                   <tbody>
                     <?php
                     $no = 1;
-                    include "koneksi.php";
-
-                    $search = isset($_GET['search']) ? $_GET['search'] : '';
-                    if ($search != '') {
-                      $query = mysqli_query($koneksi, "SELECT * FROM tbl_surat_keluar WHERE no_surat LIKE '%$search%' OR no_agenda LIKE '%$search%'");
-                    } else {
-                      $query = mysqli_query($koneksi, "SELECT * FROM tbl_surat_keluar");
-                    }
 
                     if (!$query) {
                       die("Query error: " . mysqli_error($koneksi));
@@ -151,19 +174,26 @@ session_start();
                         <td><?= $data['tujuan'] ?></td>
                         <td><?= $data['no_surat'] ?><br><?= date('d-m-Y', strtotime($data['tgl_surat'])) ?></td>
                         <td>
-                          <div class="mb-1">
-                            <button class="btn btn-danger btn-sm" data-toggle="modal" data-target="#modal-ubah<?= $data['id_surat'] ?>">
-                              <i class="fas fa-edit"></i> Edit
+                          <?php if ($data['id_user'] == $_SESSION['id_user']): ?>
+                            <div class="mb-1">
+                              <button class="btn btn-danger btn-sm" data-toggle="modal" data-target="#modal-ubah<?= $data['id_surat'] ?>">
+                                <i class="fas fa-edit"></i> Edit
+                              </button>
+                              <button class="btn btn-warning btn-sm" data-toggle="modal" data-target="#modal-hapus<?= $data['id_surat'] ?>">
+                                <i class="fas fa-trash"></i> Hapus
+                              </button>
+                            </div>
+                            <div>
+                              <a href="tindakan/printsk.php?id_surat=<?= $data['id_surat'] ?>" target="_blank" class="btn btn-sm btn-primary">
+                                <i class="fas fa-print"></i> Print
+                              </a>
+                            </div>
+                          <?php else: ?>
+                            <button class="btn btn-secondary btn-sm" disabled style="pointer-events: none; opacity: 0.65;">
+                              <i class="fas fa-exclamation-circle mr-1"></i> No Action
                             </button>
-                            <button class="btn btn-warning btn-sm" data-toggle="modal" data-target="#modal-hapus<?= $data['id_surat'] ?>">
-                              <i class="fas fa-trash"></i> Hapus
-                            </button>
-                          </div>
-                          <div>
-                          <a href="tindakan/printsm.php?id_surat=<?= $data['id_surat'] ?>" target="_blank" class="btn btn-sm btn-primary">
-                            <i class="fas fa-print"></i> Print
-                        </a>
-                          </div>
+                          <?php endif; ?>
+                          
                         </td>
                       </tr>
 
@@ -177,7 +207,7 @@ session_start();
                                 <span aria-hidden="true">&times;</span>
                               </button>
                             </div>
-                            <form action="tindakan/hapussm.php" method="post">
+                            <form action="tindakan/hapussk.php" method="post">
                               <div class="modal-body">
                                 <p>Apakah Anda Yakin Akan Menghapus Surat dengan Isi Ringkas <b><?= $data['isi'] ?></b>?</p>
                                 <input type="hidden" name="id_surat" value="<?= $data['id_surat']; ?>">
@@ -238,7 +268,7 @@ session_start();
                               <div class="form-group">
                               <label for="fileUpload" class="d-block font-weight-bold">FILE</label>
                               <div class="custom-file">
-                                <input type="file" class="custom-file-input" id="fileUpload" name="file"
+                                <input type="file" class="custom-file-input" id="fileUpload" name="file_surat"
                                       accept=".jpg,.jpeg,.png,.doc,.docx,.pdf">
                                 <label class="custom-file-label" for="fileUpload"><?= $data['file']; ?></label>
                               </div>
@@ -261,6 +291,45 @@ session_start();
                   </tbody>
                 </table>
 
+               <!-- Pagination -->
+              <nav aria-label="Page navigation example" class="mt-3">
+                <ul class="pagination justify-content-center">
+                  <?php
+                  $queryStr = $_GET;
+                  unset($queryStr['page']);
+                  unset($queryStr['itemsPerPage']);
+
+                  $baseUrl = strtok($_SERVER["REQUEST_URI"], '?');
+                  $queryParams = http_build_query($queryStr);
+                  function createPageLink($pageNum, $queryParams, $baseUrl, $itemsPerPage) {
+                    $params = $queryParams ? $queryParams . '&' : '';
+                    $params .= "page=$pageNum&itemsPerPage=$itemsPerPage";
+                    return "$baseUrl?$params";
+                  }
+                  if ($page > 1) {
+                    echo '<li class="page-item"><a class="page-link" href="'.createPageLink($page-1, $queryParams, $baseUrl, $itemsPerPage).'">&laquo;</a></li>';
+                  } else {
+                    echo '<li class="page-item disabled"><a class="page-link" href="#">&laquo;</a></li>';
+                  }
+                  $startPage = max(1, $page - 2);
+                  $endPage = min($totalPages, $page + 2);
+
+                  for ($i = $startPage; $i <= $endPage; $i++) {
+                    if ($i == $page) {
+                      echo '<li class="page-item active"><a class="page-link" href="#">' . $i . '</a></li>';
+                    } else {
+                      echo '<li class="page-item"><a class="page-link" href="' . createPageLink($i, $queryParams, $baseUrl, $itemsPerPage) . '">' . $i . '</a></li>';
+                    }
+                  }
+                  if ($page < $totalPages) {
+                    echo '<li class="page-item"><a class="page-link" href="' . createPageLink($page + 1, $queryParams, $baseUrl, $itemsPerPage) . '">&raquo;</a></li>';
+                  } else {
+                    echo '<li class="page-item disabled"><a class="page-link" href="#">&raquo;</a></li>';
+                  }
+                  ?>
+                </ul>
+              </nav>
+
                 <!-- Modal Tambah -->
                 <div class="modal fade" id="modal-tambah">
                   <div class="modal-dialog">
@@ -271,7 +340,7 @@ session_start();
                           <span aria-hidden="true">&times;</span>
                         </button>
                       </div>
-                     <form method="post" action="simpan_surat.php">
+                     <form method="post" action="tindakan/tambahsk.php" enctype="multipart/form-data">
                       <div class="modal-body">
                         <div class="row">
                           <!-- Kolom kiri -->
@@ -329,6 +398,32 @@ session_start();
                   </div>
                 </div>
                 <!-- End Modal -->
+                <!-- Modal Pengaturan -->            <div class="modal fade" id="modalPengaturan" tabindex="-1" role="dialog" aria-labelledby="modalPengaturanLabel" aria-hidden="true">
+                <div class="modal-dialog" role="document">
+                  <div class="modal-content">
+                    <div class="modal-header">
+                      <h5 class="modal-title" id="modalPengaturanLabel">Jumlah data yang ditampilkan per halaman</h5>
+                      <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                      </button>
+                    </div>
+                    <div class="modal-body">
+                      <select class="form-control" id="dataPerPage">
+                        <option value="5" <?= $itemsPerPage == 5 ? 'selected' : '' ?>>5</option>
+                        <option value="10" <?= $itemsPerPage == 10 ? 'selected' : '' ?>>10</option>
+                        <option value="25" <?= $itemsPerPage == 25 ? 'selected' : '' ?>>25</option>
+                        <option value="50" <?= $itemsPerPage == 50 ? 'selected' : '' ?>>50</option>
+                        <option value="100" <?= $itemsPerPage == 100 ? 'selected' : '' ?>>100</option>
+                      </select>
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-default" data-dismiss="modal">Batal</button>
+                      <button type="button" class="btn btn-primary" id="saveSettings">Simpan</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <!-- enddd -->
               </div>
             </div>
           </div>
@@ -342,3 +437,68 @@ session_start();
 <?php
 include 'layouts/footer.php';
 ?>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const fileInputs = document.querySelectorAll('.custom-file-input');
+
+    fileInputs.forEach(function(input) {
+      input.addEventListener('change', function(e) {
+        const fileName = e.target.files.length > 0 ? e.target.files[0].name : 'Upload file/scan gambar surat keluar';
+        const label = e.target.nextElementSibling;
+        if (label) {
+          label.textContent = fileName;
+        }
+      });
+    });
+
+    // Update label file ketika modal edit dibuka
+    const modals = document.querySelectorAll('.modal');
+    modals.forEach(function(modal) {
+      modal.addEventListener('shown.bs.modal', function () {
+        const fileInput = modal.querySelector('.custom-file-input');
+        const fileLabel = modal.querySelector('.custom-file-label');
+        if (fileInput && fileLabel && fileInput.files.length === 0) {
+          const defaultLabel = fileLabel.getAttribute('data-default-label');
+          if (defaultLabel) {
+            fileLabel.textContent = defaultLabel;
+          }
+        }
+      });
+    });
+  });
+
+    $('#saveSettings').click(function() {
+    var itemsPerPage = $('#dataPerPage').val();
+    localStorage.setItem('itemsPerPage', itemsPerPage);
+    var url = new URL(window.location.href);
+    url.searchParams.set('itemsPerPage', itemsPerPage);
+    url.searchParams.set('page', 1);
+    window.location.href = url.toString();
+  });
+
+  // Search suggestion (autocomplete)
+  $('#search').on('input', function() {
+    var query = $(this).val();
+    if(query.length >= 2) {
+      $.ajax({
+        url: 'autocomplete_klasifikasi.php',
+        method: 'GET',
+        data: {q: query},
+        success: function(data) {
+          $('#search-suggestions').html(data).show();
+        }
+      });
+    } else {
+      $('#search-suggestions').hide();
+    }
+  });
+
+  // Klik suggestion untuk isi input dan submit form
+  $(document).on('click', '.search-suggestion-item', function() {
+    var val = $(this).text();
+    $('#search').val(val);
+    $('#search-suggestions').hide();
+    $('form').submit();
+  });
+</script>
+

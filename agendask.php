@@ -81,7 +81,9 @@ if ($formSubmitted) {
                 <div class="card mt-3">
                     <div class="card-header d-flex justify-content-between">
                         <h5>Data Agenda Surat Masuk</h5>
-                        <button onclick="window.print()" class="btn btn-danger btn-sm"><i class="fas fa-print"></i> Cetak</button>
+                        <a href="tindakan/printask.php?dari_tanggal=<?= $dari_tanggal ?>&sampai_tanggal=<?= $sampai_tanggal ?>" target="_blank" class="btn btn-danger btn-sm">
+                            <i class="fas fa-print"></i> Cetak
+                        </a>
                     </div>
                     <div class="card-body">
                         <?php if (count($result) > 0): ?>

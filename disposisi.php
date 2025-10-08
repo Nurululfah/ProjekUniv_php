@@ -122,17 +122,12 @@ session_start();
                     $search = isset($_GET['search']) ? $_GET['search'] : '';
                     if ($search != '') {
                       $query = mysqli_query($koneksi, "SELECT * FROM tbl_disposisi WHERE no_surat LIKE '%$search%' OR no_agenda LIKE '%$search%'");
+                    } else if (isset($_GET['id_surat'])) {
+                      $id_surat = $_GET['id_surat'];
+                      $query = mysqli_query($koneksi, "SELECT * FROM tbl_disposisi WHERE id_surat = '$id_surat'");
                     } else {
-                      if (isset($_GET['id_surat'])) {
-                        $id_surat = $_GET['id_surat'];
-                        $query = mysqli_query($koneksi, "SELECT * FROM tbl_disposisi WHERE id_surat = '$id_surat'");
-                    } else {
-                        echo "<div class='alert alert-warning'>ID Surat tidak ditemukan. Tidak dapat menampilkan disposisi.</div>";
-                        exit;
+                      $query = mysqli_query($koneksi, "SELECT * FROM tbl_disposisi");
                     }
-
-                    }
-
                     if (!$query) {
                       die("Query error: " . mysqli_error($koneksi));
                     }
@@ -147,6 +142,7 @@ session_start();
                         <td><?= $data['isi_disposisi'] ?></td>
                         <td><?= $data['sifat'] ?><br><?= date('d-m-Y', strtotime($data['batas_waktu'])) ?></td>
                         <td>
+                           <?php if ($_SESSION['id_user'] == 1 || $_SESSION['admin'] == 2): ?>
                           <div class="mb-1">
                             <button class="btn btn-danger btn-sm" data-toggle="modal" data-target="#modal-ubah<?= $data['id_disposisi'] ?>">
                               <i class="fas fa-edit"></i> Edit
@@ -155,8 +151,9 @@ session_start();
                               <i class="fas fa-trash"></i> Hapus
                             </button>
                           </div>
+                             <?php endif; ?>
                           <div>
-                          <a href="tindakan/printsm.php?id_surat=<?= $data['id_disposisi'] ?>" target="_blank" class="btn btn-sm btn-primary">
+                         <a href="tindakan/printdisp.php?id_surat=<?= $data['id_surat'] ?>" target="_blank" class="btn btn-sm btn-primary">
                             <i class="fas fa-print"></i> Print
                         </a>
                           </div>
@@ -173,7 +170,7 @@ session_start();
                                 <span aria-hidden="true">&times;</span>
                               </button>
                             </div>
-                            <form action="tindakan/hapussm.php" method="post">
+                            <form action="tindakan/hapusdisp.php" method="post">
                               <div class="modal-body">
                                 <p>Apakah Anda Yakin Akan Menghapus Surat dengan Isi Ringkas <b><?= $data['tujuan'] ?></b>?</p>
                                 <input type="hidden" name="id_disposisi" value="<?= $data['id_disposisi']; ?>">
@@ -197,7 +194,7 @@ session_start();
                                 <span aria-hidden="true">&times;</span>
                               </button>
                             </div>
-                            <form method="post" action="tindakan/editsm.php">
+                            <form method="post" action="tindakan/editdisp.php">
                               <div class="modal-body">
                                 <input type="hidden" name="id_disposisi" value="<?= $data['id_disposisi']; ?>">
                                 <div class="form-group">
@@ -249,7 +246,8 @@ session_start();
                           <span aria-hidden="true">&times;</span>
                         </button>
                       </div>
-                      <form method="post" action="tindakan/simpan_suratsm.php">
+                      <form method="post" action="tindakan/tambahdisp.php">
+                        <input type="hidden" name="id_surat" value="<?= isset($_GET['id_surat']) ? $_GET['id_surat'] : '' ?>">
                         <div class="modal-body">
                           <div class="form-group">
                             <label>Tujuan Disposisi</label>

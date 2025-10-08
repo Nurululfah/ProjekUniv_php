@@ -108,13 +108,16 @@
         </ul>
       </li>
 
+       <?php if ($_SESSION['id_user'] == 1 || $_SESSION['admin'] == 2): ?>
        <li class="nav-item has-treeview">
       <a href="klasifikasi.php" class="nav-link">
         <i class="nav-icon fas fa-tree"></i>
         <p>Referensi</p>
       </a>
     </li>
+     <?php endif; ?>
 
+    <?php if ($_SESSION['id_user'] == 1 || $_SESSION['admin'] == 2): ?>
       <li class="nav-item has-treeview">
         <a href="#" class="nav-link">
           <i class="nav-icon fas fa-cog"></i>
@@ -124,12 +127,14 @@
           </p>
         </a>
         <ul class="nav nav-treeview">
+          <?php if ($_SESSION['id_user'] == 1): ?>
           <li class="nav-item">
             <a href="instansi.php" class="nav-link">
               <i class="far fa-circle nav-icon"></i>
               <p>Instansi</p>
             </a>
           </li>
+           <?php endif; ?>
           <li class="nav-item">
             <a href="pengguna.php" class="nav-link">
               <i class="far fa-circle nav-icon"></i>
@@ -150,6 +155,7 @@
             </a>
           </li>
          <?php endif; ?>
+           <?php endif; ?>
         </ul>
       </li>
       

@@ -27,7 +27,6 @@ session_start();
           }
         }
 
-          // Redirect ke login jika belum login
          if(!isset($_SESSION['status']) || $_SESSION['status'] != "login"){
     header("Location: login.php?info=login");
     exit();
@@ -68,21 +67,14 @@ session_start();
 
         <!-- count -->
           <?php
-                //menghitung jumlah surat masuk
                 $count1 = mysqli_num_rows(mysqli_query($koneksi, "SELECT * FROM tbl_surat_masuk"));
-
-                //menghitung jumlah surat masuk
                 $count2 = mysqli_num_rows(mysqli_query($koneksi, "SELECT * FROM tbl_surat_keluar"));
-
-                //menghitung jumlah surat masuk
                 $count3 = mysqli_num_rows(mysqli_query($koneksi, "SELECT * FROM tbl_disposisi"));
-
-                //menghitung jumlah klasifikasi
                 $count4 = mysqli_num_rows(mysqli_query($koneksi, "SELECT * FROM tbl_klasifikasi"));
-
-                //menghitung jumlah pengguna
                 $count5 = mysqli_num_rows(mysqli_query($koneksi, "SELECT * FROM tbl_user"));
-            ?>
+                $count6 = mysqli_num_rows(mysqli_query($koneksi, "SELECT * FROM sk"));
+                
+           ?>
          <!-- count end -->
 
           <!-- /.col -->
@@ -101,14 +93,15 @@ session_start();
         $cards = [
           ['title' => 'Jumlah Surat Masuk', 'icon' => 'fas fa-envelope', 'count' => $count1, 'link' => 'jumlah_surat_masuk.php'],
           ['title' => 'Jumlah Surat Keluar', 'icon' => 'fas fa-envelope-open', 'count' => $count2, 'link' => 'jumlah_surat_keluar.php'],
-          ['title' => 'Jumlah Disposisi', 'icon' => 'fas fa-book', 'count' => $count3, 'link' => 'disposisi.php'],
-          ['title' => 'Jumlah Klasifikasi Surat', 'icon' => 'fas fa-book-open', 'count' => $count4, 'link' => 'klasifikasi.php'],
+          ['title' => 'Disposisi', 'icon' => 'fas fa-book', 'count' => $count3, 'link' => 'disposisi.php'],
+          ['title' => 'Klasifikasi Surat', 'icon' => 'fas fa-book-open', 'count' => $count4, 'link' => 'klasifikasi.php'],
         ];
 
         if ($_SESSION['id_user'] == 1 || $_SESSION['admin'] == 2) {
-            $cards[] = ['title' => 'Jumlah Pengguna', 'icon' => 'fas fa-users', 'count' => $count5, 'link' => 'pengguna.php'];
-            $cards[] = ['title' => 'Rekap Surat Masuk', 'icon' => 'fas fa-images', 'count' => $count1, 'link' => 'rekapsm.php'];
-            $cards[] = ['title' => 'Rekap Surat Keluar', 'icon' => 'fas fa-images', 'count' => $count2, 'link' => 'rekapsk.php'];
+          $cards[] = ['title' => 'Kumpulan SK', 'icon' => 'fas fa-book-open', 'count' => $count6, 'link' => 'rektorat.php'];
+            $cards[] = ['title' => 'Pengguna', 'icon' => 'fas fa-users', 'count' => $count5, 'link' => 'pengguna.php'];
+            $cards[] = ['title' => 'Rekap Surat Masuk', 'icon' => 'fas fa-bookmark', 'count' => $count1, 'link' => 'rekapsm.php'];
+            $cards[] = ['title' => 'Rekap Surat Keluar', 'icon' => 'fas fa-bookmark', 'count' => $count2, 'link' => 'rekapsk.php'];
         }
 
         foreach ($cards as $card) {

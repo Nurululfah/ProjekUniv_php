@@ -12,7 +12,6 @@ include 'layouts/header.php';
 include 'layouts/navbar.php';
 include 'layouts/sidebar.php';
 
-// Fungsi untuk format tanggal ke Bahasa Indonesia
 function indoDate($date) {
     $bulan = array(
         1 => 'Januari', 'Februari', 'Maret', 'April',
@@ -23,7 +22,6 @@ function indoDate($date) {
     return $pecah[2] . ' ' . $bulan[(int)$pecah[1]] . ' ' . $pecah[0];
 }
 
-// Cek apakah form disubmit
 $formSubmitted = isset($_POST['submit']);
 $result = [];
 
@@ -81,7 +79,9 @@ if ($formSubmitted) {
                 <div class="card mt-3">
                     <div class="card-header d-flex justify-content-between">
                         <h5>Data Agenda Surat Masuk</h5>
-                        <button onclick="window.print()" class="btn btn-danger btn-sm"><i class="fas fa-print"></i> Cetak</button>
+                         <a href="tindakan/printasm.php?dari_tanggal=<?= $dari_tanggal ?>&sampai_tanggal=<?= $sampai_tanggal ?>" target="_blank" class="btn btn-danger btn-sm">
+                            <i class="fas fa-print"></i> Cetak
+                        </a>
                     </div>
                     <div class="card-body">
                         <?php if (count($result) > 0): ?>
@@ -100,18 +100,29 @@ if ($formSubmitted) {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <?php foreach ($result as $row): ?>
-                                        <tr>
-                                            <td><?= $row['no_agenda']; ?></td>
-                                            <td><?= $row['isi']; ?></td>
-                                            <td><?= $row['asal_surat']; ?></td>
-                                            <td><?= $row['no_surat']; ?></td>
-                                            <td><?= $row['tgl_surat']; ?></td>
-                                            <td><?= $row['tgl_diterima']; ?></td>
-                                            <td></td>
-                                            <td></td>
-                                            <td><?= $row['keterangan']; ?></td>
-                                        </tr>
+                                <?php foreach ($result as $row): ?>
+                                    <tr>
+                                        <td><?= $row['no_agenda']; ?></td>
+                                        <td><?= $row['isi']; ?></td>
+                                        <td><?= $row['asal_surat']; ?></td>
+                                        <td><?= $row['no_surat']; ?></td>
+                                        <td><?= indoDate($row['tgl_surat']); ?></td>
+                                        <td><?= indoDate($row['tgl_diterima']); ?></td>
+                                        <?php
+                                            $id_user = $row['id_user'];
+                                            $nama_user = '-'; 
+
+                                            $query_user = mysqli_query($koneksi, "SELECT nama FROM tbl_user WHERE id_user='$id_user'");
+                                            if ($query_user && mysqli_num_rows($query_user) > 0) {
+                                                $data_user = mysqli_fetch_assoc($query_user);
+                                                $nama_user = $data_user['nama'];
+                                            }
+                                        ?>
+                                        <td><?= $nama_user; ?></td>
+                                        <td></td>
+                                        <td><?= $row['keterangan']; ?></td>
+                                    </tr>
+
                                     <?php endforeach; ?>
                                 </tbody>
                             </table>

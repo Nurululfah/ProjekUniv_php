@@ -14,6 +14,6 @@
   <!-- Theme style -->
   <link rel="stylesheet" href="assets/dist/css/adminlte.min.css">
   <!-- icon -->
-  <link rel="shortcut icon" href="assets/img/unma.png" type="image/x-icon">
+  <link rel="shortcut icon" href="../upload/unma.png" type="image/x-icon">
 
 </head>

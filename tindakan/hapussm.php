@@ -7,6 +7,6 @@ if (isset($_POST['id_surat'])) {
     mysqli_query($koneksi, "DELETE FROM tbl_surat_masuk WHERE id_surat='$id_surat'") or die(mysqli_error($koneksi));
 }
 
-header("location:../jumlah_surat_masuk.php");
+header("location:../jumlah_surat_masuk.php?info=hapus");
 exit;
 ?>
